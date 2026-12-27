@@ -50,7 +50,11 @@ sudo rm /etc/pam.d/$service
 
 Use `cargo build` to build and `cargo test` to run unit and integration tests.
 
-Note that integration tests require `pamtester` and `bwrap` ([bubblewrap](https://github.com/containers/bubblewrap)).
+Note that integration tests require `pamtester` and, on Linux, `bwrap` ([bubblewrap](https://github.com/containers/bubblewrap)).
+
+Other platforms have no equivalent of `bwrap`, so there the integration tests temporarily add services to the system's own `/etc/pam.d`.
+They refuse to do so unless run as root with `PAM_RS_TEST_SYSTEM_PAM=1` set.
+If the tests are interrupted, remove any `/etc/pam.d/pam-rs-test-*` files that are left behind.
 
 The PAM constants under `pam/src/sys` are generated from each platform's PAM headers and committed, so building the crate requires neither the headers nor [`bindgen`](https://rust-lang.github.io/rust-bindgen/).
 To regenerate them, for example after a change to the headers, install `bindgen-cli` and run `scripts/generate-constants.sh` on the platform in question.
