@@ -12,7 +12,7 @@ repository = "https://github.com/lvkv/pam-rs"
 homepage = "https://github.com/lvkv/pam-rs"
 readme = "../README.md"
 license = "MIT"
-keywords = ["pam", "ffi", "linux", "authentication"]
+keywords = ["pam", "openpam", "ffi", "linux", "authentication"]
 categories = ["authentication", "security", "os", "external-ffi-bindings"]
 
 [lib]
