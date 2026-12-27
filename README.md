@@ -42,8 +42,24 @@ these modules.
 
 ## Platform support
 
-Only Linux-PAM is supported, so this crate only builds for Linux targets.
-Please open an issue if you'd like support for other platforms.
+- Linux, using Linux-PAM
+- FreeBSD and macOS, using OpenPAM
+
+The crate doesn't build for other targets. Please open an issue if you'd
+like support for other platforms.
+
+The numeric values of PAM's constants differ between these platforms, so
+always refer to them by name. Some only exist on certain platforms, and
+using them elsewhere is a compile error:
+
+| Name | Platforms |
+|---|---|
+| `PamResultCode::{PAM_CONV_AGAIN, PAM_INCOMPLETE}` | Linux |
+| `PamResultCode::PAM_BAD_ITEM` | Linux, FreeBSD |
+| `PamResultCode::PAM_DOMAIN_UNKNOWN` | FreeBSD, macOS |
+| `PamResultCode::{PAM_BAD_HANDLE, PAM_BAD_FEATURE, PAM_BAD_CONSTANT}` | FreeBSD |
+| `PAM_RADIO_TYPE` | Linux |
+| `ItemType::{FailDelay, XDisplay, XAuthData, AuthTokType}` | Linux |
 
 ## Usage
 
@@ -91,6 +107,16 @@ sudo rm /etc/pam.d/$service
 Use `cargo build` to build and `cargo test` to run unit and integration tests.
 
 Note that integration tests require `pamtester` and `bwrap` ([bubblewrap](https://github.com/containers/bubblewrap)).
+
+The PAM constants under `pam/src/sys` are generated from each platform's PAM headers and committed, so building the crate requires neither the headers nor [`bindgen`](https://rust-lang.github.io/rust-bindgen/).
+To regenerate them, for example after a change to the headers, install `bindgen-cli` and run `scripts/generate-constants.sh` on the platform in question.
+
+To use headers from elsewhere, such as an unpacked Linux-PAM release, name the platform and describe where the headers came from:
+
+```bash
+PAM_INCLUDE_DIR=Linux-PAM-1.7.4/libpam/include PAM_HEADER_SOURCE="Linux-PAM 1.7.4" \
+    scripts/generate-constants.sh linux
+```
 
 For a full list of relevant development commands, see the [`rust.yml`](https://github.com/lvkv/pam-rs/blob/main/.github/workflows/rust.yml) GitHub Actions workflow.
 

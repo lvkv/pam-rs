@@ -38,8 +38,24 @@
 //!
 //! # Platform support
 //!
-//! Only Linux-PAM is supported, so this crate only builds for Linux targets.
-//! Please open an issue if you'd like support for other platforms.
+//! - Linux, using Linux-PAM
+//! - FreeBSD and macOS, using OpenPAM
+//!
+//! The crate doesn't build for other targets. Please open an issue if you'd
+//! like support for other platforms.
+//!
+//! The numeric values of PAM's constants differ between these platforms, so
+//! always refer to them by name. Some only exist on certain platforms, and
+//! using them elsewhere is a compile error:
+//!
+//! | Name | Platforms |
+//! |---|---|
+//! | `PamResultCode::{PAM_CONV_AGAIN, PAM_INCOMPLETE}` | Linux |
+//! | `PamResultCode::PAM_BAD_ITEM` | Linux, FreeBSD |
+//! | `PamResultCode::PAM_DOMAIN_UNKNOWN` | FreeBSD, macOS |
+//! | `PamResultCode::{PAM_BAD_HANDLE, PAM_BAD_FEATURE, PAM_BAD_CONSTANT}` | FreeBSD |
+//! | `PAM_RADIO_TYPE` | Linux |
+//! | `ItemType::{FailDelay, XDisplay, XAuthData, AuthTokType}` | Linux |
 #![deny(
     clippy::unwrap_used,
     clippy::expect_used,
