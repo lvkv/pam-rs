@@ -41,3 +41,7 @@ crate-type = ["cdylib"]
 [[example]]
 name = "data"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "result_code"
+crate-type = ["cdylib"]
