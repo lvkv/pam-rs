@@ -51,9 +51,9 @@
     improper_ctypes_definitions
 )]
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "macos")))]
 compile_error!(
-    "pam-bindings only supports Linux-PAM. Please open an issue if you'd like support for other platforms."
+    "pam-bindings supports Linux-PAM (Linux) and OpenPAM (FreeBSD, macOS). Please open an issue if you'd like support for other platforms."
 );
 
 pub mod constants;
@@ -63,3 +63,4 @@ pub mod items;
 pub mod macros;
 pub mod module;
 pub mod secret;
+mod sys;

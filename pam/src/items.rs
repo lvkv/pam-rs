@@ -1,32 +1,39 @@
+use crate::sys;
+
 #[repr(i32)]
 #[non_exhaustive]
+#[allow(clippy::cast_possible_wrap)]
 pub enum ItemType {
     /// The service name
-    Service = 1,
+    Service = sys::PAM_SERVICE as i32,
     /// The user name
-    User = 2,
+    User = sys::PAM_USER as i32,
     /// The tty name
-    Tty = 3,
+    Tty = sys::PAM_TTY as i32,
     /// The remote host name
-    RHost = 4,
+    RHost = sys::PAM_RHOST as i32,
     /// The `pam_conv` structure
-    Conv = 5,
+    Conv = sys::PAM_CONV as i32,
     /// The authentication token (password)
-    AuthTok = 6,
+    AuthTok = sys::PAM_AUTHTOK as i32,
     /// The old authentication token
-    OldAuthTok = 7,
+    OldAuthTok = sys::PAM_OLDAUTHTOK as i32,
     /// The remote user name
-    RUser = 8,
+    RUser = sys::PAM_RUSER as i32,
     /// the prompt for getting a username
-    UserPrompt = 9,
-    /// app supplied function to override failure delays
-    FailDelay = 10,
-    /// X :display name
-    XDisplay = 11,
-    /// X :server authentication data
-    XAuthData = 12,
-    /// The type for `pam_get_authtok`
-    AuthTokType = 13,
+    UserPrompt = sys::PAM_USER_PROMPT as i32,
+    /// app supplied function to override failure delays (Linux only)
+    #[cfg(target_os = "linux")]
+    FailDelay = sys::PAM_FAIL_DELAY as i32,
+    /// X :display name (Linux only)
+    #[cfg(target_os = "linux")]
+    XDisplay = sys::PAM_XDISPLAY as i32,
+    /// X :server authentication data (Linux only)
+    #[cfg(target_os = "linux")]
+    XAuthData = sys::PAM_XAUTHDATA as i32,
+    /// The type for `pam_get_authtok` (Linux only)
+    #[cfg(target_os = "linux")]
+    AuthTokType = sys::PAM_AUTHTOK_TYPE as i32,
 }
 
 /// A type that can be requested by [`crate::module::PamHandle::get_item`].
