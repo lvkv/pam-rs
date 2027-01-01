@@ -6,7 +6,7 @@ pub struct Platform {
     pub name: &'static str,
     /// The target that the headers are parsed for.
     pub target: &'static str,
-    /// The release that `commit` belongs to.
+    /// The release or branch that `commit` belongs to.
     pub release: &'static str,
     pub repository: &'static str,
     /// The full hash of a commit, rather than a tag or branch, which could move.
@@ -43,9 +43,9 @@ pub const PLATFORMS: &[Platform] = &[
     Platform {
         name: "freebsd",
         target: "x86_64-unknown-freebsd",
-        release: "FreeBSD 15.2",
+        release: "FreeBSD main, 1 January 2027",
         repository: "https://github.com/freebsd/freebsd-src",
-        commit: "188a89823921121b43c933fdee8060a1775d8dab",
+        commit: "60f4b28362bd8a2409432dca8ec613cdb64ec68f",
         directory: "contrib/openpam/include/security",
         headers: &[
             (
