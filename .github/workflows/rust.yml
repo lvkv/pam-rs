@@ -70,6 +70,36 @@ jobs:
           prepare: pkg install -y rust pamtester
           run: PAM_RS_TEST_SYSTEM_PAM=1 sh ci/test.sh
 
+  # The generator is not part of the workspace, so the other jobs don't cover it.
+  constants:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: generator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Environment
+        run: sudo apt-get install -y libclang-dev
+      - name: Check the generator
+        run: |
+          cargo fmt --check
+          cargo clippy \
+            --locked \
+            --all-targets \
+            -- \
+            --deny clippy::all \
+            --deny clippy::pedantic \
+            --deny clippy::nursery \
+            --deny warnings
+          cargo test --locked
+      - name: Verify the generated constants are up to date
+        run: |
+          cargo run --locked
+          git diff --exit-code ../pam/src/sys
+
   miri:
     runs-on: ubuntu-latest
     steps:
