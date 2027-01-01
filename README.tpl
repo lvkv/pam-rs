@@ -57,14 +57,14 @@ They refuse to do so unless run as root with `PAM_RS_TEST_SYSTEM_PAM=1` set.
 If the tests are interrupted, remove any `/etc/pam.d/pam-rs-test-*` files that are left behind.
 
 The PAM constants under `pam/src/sys` are generated from each platform's PAM headers and committed, so building the crate requires neither the headers nor [`bindgen`](https://rust-lang.github.io/rust-bindgen/).
-To regenerate them, for example after a change to the headers, install `bindgen-cli` and run `scripts/generate-constants.sh` on the platform in question.
-
-To use headers from elsewhere, such as an unpacked Linux-PAM release, name the platform and describe where the headers came from:
+To regenerate them all, on any platform with `libclang` and network access:
 
 ```bash
-PAM_INCLUDE_DIR=Linux-PAM-1.7.4/libpam/include PAM_HEADER_SOURCE="Linux-PAM 1.7.4" \
-    scripts/generate-constants.sh linux
+cargo run --locked --manifest-path generator/Cargo.toml
 ```
+
+This downloads the headers from the exact commits listed in [`generator/src/platforms.rs`](https://github.com/lvkv/pam-rs/blob/main/generator/src/platforms.rs), verifies their checksums, and runs a pinned version of `bindgen`, so the output only changes when one of those is deliberately updated.
+CI checks that it matches what is committed.
 
 For a full list of relevant development commands, see the [`rust.yml`](https://github.com/lvkv/pam-rs/blob/main/.github/workflows/rust.yml) GitHub Actions workflow.
 
