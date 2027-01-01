@@ -9,6 +9,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -23,11 +26,11 @@ jobs:
       - run: |
           cargo fmt --check
 
-  # It is not possible to run all the tests in a single
-  # `cargo test` invocation. Specifically, `--all-targets`
-  # does not cover doc tests [1].
+  # Each platform's job installs Rust, pamtester and the PAM headers, then runs
+  # `ci/test.sh`. To test another platform, add a job that does the same.
   #
-  # [1]: https://github.com/rust-lang/cargo/issues/6669
+  # Platforms without bubblewrap run the integration tests against the system's
+  # own PAM configuration, which requires root and `PAM_RS_TEST_SYSTEM_PAM=1`.
   test:
     runs-on: ubuntu-latest
     steps:
@@ -38,37 +41,34 @@ jobs:
           sudo apt-get install -y libpam0g-dev bubblewrap pamtester
           echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns
       - name: Run tests
-        run: |
-          # Run tests (debug)
-          cargo test \
-            --workspace \
-            --all-features \
-            --verbose \
-            --all-targets
+        run: sh ci/test.sh
 
-          # Run tests (release).
-          cargo test \
-            --workspace \
-            --all-features \
-            --verbose \
-            --all-targets \
-            --release
-      - name: Run doc tests
-        run: |
-          # Run all doc tests (debug).
-          cargo test \
-            --workspace \
-            --all-features \
-            --verbose \
-            --doc
+  test-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Environment
+        run: sh ci/install-pamtester-macos.sh
+      - name: Run tests
+        run: sudo env "PATH=$PATH" "HOME=$HOME" PAM_RS_TEST_SYSTEM_PAM=1 sh ci/test.sh
 
-          # Run all doc tests (release).
-          cargo test \
-            --workspace \
-            --all-features \
-            --verbose \
-            --doc \
-            --release
+  test-freebsd:
+    # FreeBSD runs in a virtual machine on the Linux runner.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["14", "15"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
+        with:
+          release: ${{ matrix.release }}
+          copyback: false
+          prepare: pkg install -y rust pamtester
+          run: PAM_RS_TEST_SYSTEM_PAM=1 sh ci/test.sh
 
   miri:
     runs-on: ubuntu-latest
@@ -88,14 +88,23 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-unknown-linux-gnu
+          - x86_64-unknown-freebsd
+          - aarch64-apple-darwin
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+          targets: ${{ matrix.target }}
       - name: Clippy
         run: |
           cargo clippy \
+            --target ${{ matrix.target }} \
             --workspace \
             --all-features \
             --all-targets \

@@ -42,8 +42,24 @@ these modules.
 
 ## Platform support
 
-Only Linux-PAM is supported, so this crate only builds for Linux targets.
-Please open an issue if you'd like support for other platforms.
+- Linux, using Linux-PAM
+- FreeBSD and macOS, using OpenPAM
+
+The crate doesn't build for other targets. Please open an issue if you'd
+like support for other platforms.
+
+The numeric values of PAM's constants differ between these platforms, so
+always refer to them by name. Some only exist on certain platforms, and
+using them elsewhere is a compile error:
+
+| Name | Platforms |
+|---|---|
+| `PamResultCode::{PAM_CONV_AGAIN, PAM_INCOMPLETE}` | Linux |
+| `PamResultCode::PAM_BAD_ITEM` | Linux, FreeBSD |
+| `PamResultCode::PAM_DOMAIN_UNKNOWN` | FreeBSD, macOS |
+| `PamResultCode::{PAM_BAD_HANDLE, PAM_BAD_FEATURE, PAM_BAD_CONSTANT}` | FreeBSD |
+| `PAM_RADIO_TYPE` | Linux |
+| `ItemType::{FailDelay, XDisplay, XAuthData, AuthTokType}` | Linux |
 
 ## Usage
 
@@ -90,7 +106,21 @@ sudo rm /etc/pam.d/$service
 
 Use `cargo build` to build and `cargo test` to run unit and integration tests.
 
-Note that integration tests require `pamtester` and `bwrap` ([bubblewrap](https://github.com/containers/bubblewrap)).
+Note that integration tests require `pamtester` and, on Linux, `bwrap` ([bubblewrap](https://github.com/containers/bubblewrap)).
+
+Other platforms have no equivalent of `bwrap`, so there the integration tests temporarily add services to the system's own `/etc/pam.d`.
+They refuse to do so unless run as root with `PAM_RS_TEST_SYSTEM_PAM=1` set.
+If the tests are interrupted, remove any `/etc/pam.d/pam-rs-test-*` files that are left behind.
+
+The PAM constants under `pam/src/sys` are generated from each platform's PAM headers and committed, so building the crate requires neither the headers nor [`bindgen`](https://rust-lang.github.io/rust-bindgen/).
+To regenerate them all, on any platform with `libclang` and network access:
+
+```bash
+cargo run --locked --manifest-path generator/Cargo.toml
+```
+
+This downloads the headers from the exact commits listed in [`generator/src/platforms.rs`](https://github.com/lvkv/pam-rs/blob/main/generator/src/platforms.rs), verifies their checksums, and runs a pinned version of `bindgen`, so the output only changes when one of those is deliberately updated.
+CI checks that it matches what is committed.
 
 For a full list of relevant development commands, see the [`rust.yml`](https://github.com/lvkv/pam-rs/blob/main/.github/workflows/rust.yml) GitHub Actions workflow.
 

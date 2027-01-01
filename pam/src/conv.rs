@@ -2,11 +2,11 @@ use libc::{c_char, c_int};
 use std::ffi::{CStr, CString};
 use std::ptr;
 
+#[cfg(target_os = "linux")]
+use crate::constants::PAM_RADIO_TYPE;
 use crate::constants::PamMessageStyle;
 use crate::constants::PamResultCode;
-use crate::constants::{
-    PAM_ERROR_MSG, PAM_PROMPT_ECHO_OFF, PAM_PROMPT_ECHO_ON, PAM_RADIO_TYPE, PAM_TEXT_INFO,
-};
+use crate::constants::{PAM_ERROR_MSG, PAM_PROMPT_ECHO_OFF, PAM_PROMPT_ECHO_ON, PAM_TEXT_INFO};
 use crate::items::Item;
 use crate::module::PamResult;
 use crate::secret::{SecretBytes, zeroize_raw};
@@ -53,7 +53,7 @@ impl Conv<'_> {
     /// - `PAM_PROMPT_ECHO_ON`
     /// - `PAM_ERROR_MSG`
     /// - `PAM_TEXT_INFO`
-    /// - `PAM_RADIO_TYPE`
+    /// - `PAM_RADIO_TYPE` (Linux only)
     ///
     /// Note that the user experience will depend on how the client implements
     /// these message styles - and not all applications implement all message
@@ -74,8 +74,9 @@ impl Conv<'_> {
     pub fn send(&self, style: PamMessageStyle, msg: &str) -> PamResult<Option<SecretBytes>> {
         // Only string-based styles are supported; binary prompts and unknown styles are rejected.
         match style {
-            PAM_PROMPT_ECHO_OFF | PAM_PROMPT_ECHO_ON | PAM_ERROR_MSG | PAM_TEXT_INFO
-            | PAM_RADIO_TYPE => {}
+            PAM_PROMPT_ECHO_OFF | PAM_PROMPT_ECHO_ON | PAM_ERROR_MSG | PAM_TEXT_INFO => {}
+            #[cfg(target_os = "linux")]
+            PAM_RADIO_TYPE => {}
             _ => return Err(PamResultCode::PAM_CONV_ERR),
         }
         let Some(conv_fn) = self.0.conv else {
@@ -140,7 +141,12 @@ impl<'a> Item<'a> for Conv<'a> {
 #[allow(clippy::panic, clippy::unwrap_used)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "linux")]
     use crate::constants::PAM_BINARY_PROMPT;
+
+    /// Linux-PAM's value: OpenPAM doesn't define this style.
+    #[cfg(not(target_os = "linux"))]
+    const PAM_BINARY_PROMPT: PamMessageStyle = 7;
 
     /// A conversation function that should never run used for testing.
     extern "C" fn unreachable_conv(

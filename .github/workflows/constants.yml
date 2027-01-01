@@ -1,0 +1,54 @@
+name: Constants
+
+# Verifies that the constants in `pam/src/sys` can be reproduced. This relies on
+# downloads from other repositories, so it only runs for pull requests that could
+# affect the result. The monthly run checks that the downloads still work.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - generator/**
+      - pam/src/sys/**
+      - .github/workflows/constants.yml
+  schedule:
+    - cron: "23 9 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  constants:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: generator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Environment
+        run: sudo apt-get install -y libclang-dev
+      # The generator is not part of the workspace, so the `Rust` workflow
+      # doesn't cover it.
+      - name: Check the generator
+        run: |
+          cargo fmt --check
+          cargo clippy \
+            --locked \
+            --all-targets \
+            -- \
+            --deny clippy::all \
+            --deny clippy::pedantic \
+            --deny clippy::nursery \
+            --deny warnings
+          cargo test --locked
+      - name: Verify the generated constants are up to date
+        run: |
+          cargo run --locked
+          git diff --exit-code ../pam/src/sys

@@ -1,0 +1,15 @@
+[package]
+name = "pam-constants-generator"
+description = "Generates the constants in pam/src/sys from pinned PAM headers"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[dependencies]
+# Pinned because other versions may generate different code.
+bindgen = { version = "=0.73.2", default-features = false, features = ["prettyplease", "runtime"] }
+sha2 = "0.10"
+tempfile = "3"
+ureq = "3"
